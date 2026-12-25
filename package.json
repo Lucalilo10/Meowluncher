@@ -1,0 +1,19 @@
+{
+  "name": "meowluncher",
+  "productName": "Meowluncher",
+  "version": "1.0.0",
+  "description": "Meowluncher - one window that launches all your Meow apps.",
+  "main": "src/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-packager . Meowluncher --platform=win32 --arch=x64 --icon=src/assets/icon.ico --out=dist --overwrite --prune=true --ignore=\"^/(tools|artifacts|dist|dist-next|node_modules|RunMeFirst\\.bat|Meowluncher\\.lnk|\\.gitignore|.*\\.log)\" && node tools/set-icon.js",
+    "icon": "python tools/make_icon.py",
+    "shortcuts": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/make-shortcuts.ps1"
+  },
+  "devDependencies": {
+    "@electron/packager": "^18.4.4",
+    "electron": "38.2.0",
+    "rcedit": "^5.0.2"
+  }
+}

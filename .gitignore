@@ -1,0 +1,11 @@
+# Dependencies and build output (recreated by `npm install` / `npm run build`)
+node_modules/
+dist/
+dist-next/
+
+# Your own app list: local paths on this PC, so it is never committed
+apps.json
+
+# Generated on this PC
+Meowluncher.lnk
+*.log

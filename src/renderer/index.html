@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>Meowluncher</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="titlebar">
+    <div class="brand">
+      <img class="brand-icon" src="../assets/icon.png" alt="" draggable="false">
+      <div class="brand-text">
+        <span class="brand-name">Meowluncher</span>
+        <span class="brand-sub">My apps</span>
+      </div>
+    </div>
+    <div class="win-controls">
+      <button id="btn-min" class="win-btn" type="button" title="Minimize" aria-label="Minimize">
+        <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M1 6h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+      <button id="btn-close" class="win-btn close" type="button" title="Close" aria-label="Close">
+        <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-text">
+        <h1>Welcome back</h1>
+        <p>Click any app and it opens right away.</p>
+      </div>
+      <div class="hero-side">
+        <span id="running-chip" class="chip"><i class="dot"></i><span>Nothing running</span></span>
+        <button id="btn-add" class="btn-add" type="button">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          Add app
+        </button>
+      </div>
+    </section>
+
+    <section id="grid" class="grid" aria-live="polite"></section>
+
+    <section id="empty" class="empty" hidden>
+      <div class="empty-icon" aria-hidden="true">🐱</div>
+      <h2>No apps here yet</h2>
+      <p>Hit <strong>Add app</strong> and pick an app's <code>.exe</code>. Only apps that ship a <code>meowluncher.json</code> file (their pass) are accepted — the name, icon and description come from that file.</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> … to launch apps quickly</span>
+    <span class="footer-path" title="The app list lives in apps.json inside the Meowluncher folder — you can edit it by hand"></span>
+  </footer>
+
+  <!-- Add app: the chosen file is checked for its meowluncher.json first, then its details are shown here -->
+  <div id="modal" class="modal" hidden>
+    <form id="add-form" class="sheet" autocomplete="off" novalidate>
+      <h2 id="sheet-title">Add an app</h2>
+
+      <!-- accepted: card preview built from the app's manifest -->
+      <div id="sheet-preview" hidden>
+        <div class="preview-head">
+          <div class="app-icon preview-icon" id="pv-icon"></div>
+          <div class="preview-text">
+            <div class="preview-name" id="pv-name"></div>
+            <div class="preview-tagline" id="pv-tagline"></div>
+          </div>
+        </div>
+        <dl class="preview-rows">
+          <div><dt>App file</dt><dd id="pv-path"></dd></div>
+          <div><dt>Details from</dt><dd id="pv-manifest"></dd></div>
+        </dl>
+        <p class="preview-note">Name, icon and description were read from this app's <code>meowluncher.json</code>. Edit that file in the app's folder to change them.</p>
+      </div>
+
+      <!-- rejected: no manifest (the pass), invalid manifest, wrong exe, or already in the list -->
+      <div id="sheet-reject" hidden>
+        <div class="reject-head">
+          <div class="reject-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg>
+          </div>
+          <div>
+            <p class="reject-title">Not accepted</p>
+            <p class="reject-reason" id="reject-reason"></p>
+          </div>
+        </div>
+        <div class="picked" id="reject-path"></div>
+        <p class="preview-note">Meowluncher only adds apps that have a <code>meowluncher.json</code> file (their pass) in their folder or up to 4 folders above it, and the file's <code>exe</code> must point at the app you picked.</p>
+      </div>
+
+      <div class="sheet-actions">
+        <button type="button" id="btn-pick-again" class="ghost">Pick another file</button>
+        <span class="spacer"></span>
+        <button type="button" id="btn-cancel" class="ghost">Cancel</button>
+        <button type="submit" id="btn-add-confirm" class="primary">Add to list</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="toasts" class="toasts" aria-live="assertive"></div>
+  <script src="app.js"></script>
+</body>
+</html>
