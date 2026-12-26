@@ -13,6 +13,20 @@ A small launcher for your own apps: open it and it shows MeowCord, MeowTube, Meo
 If the shortcuts go missing (folder moved, new PC), run `RunMeFirst.bat` (or `npm run shortcuts`) to recreate them.
 When `dist\` is missing those shortcuts fall back to `npm start`.
 
+## Win+K opens Meowluncher (optional)
+
+Windows 11 keeps `Win+K` for its Cast flyout. To make `Win+K` open Meowluncher instead — or bring its window back to the front when it is already running — use the small AutoHotkey v2 script in [`tools\MeowluncherWinK.ahk`](tools/MeowluncherWinK.ahk).
+
+Requires [AutoHotkey v2](https://www.autohotkey.com/).
+
+1. Copy `tools\MeowluncherWinK.ahk` into your Startup folder (`Win+R` → `shell:startup`).
+2. If your build lives somewhere else, edit `LAUNCHER` at the top of the script so it points at your `Meowluncher.exe`.
+3. Run the script once (or sign out and back in). It stays in the tray as an AutoHotkey icon and starts with Windows from now on.
+
+How it works: the script forces AutoHotkey's keyboard hook (`#UseHook True` with `$#k::`), so Windows never receives `Win+K` itself and the Cast flyout does not open. The hotkey just runs `Meowluncher.exe`; Meowluncher is single-instance (`requestSingleInstanceLock`), so launching it again while it is open only restores and focuses the existing window — pressing `Win+K` twice never opens a second copy.
+
+To turn it off, delete the script from the Startup folder (or exit it from its tray icon).
+
 ## Folder layout
 
 ```
@@ -28,6 +42,7 @@ Meowluncher\
 │  └─ assets\           logo.webp (source picture) + icon.png / icon.ico (generated from it)
 ├─ tools\
 │  ├─ make_icon.py      builds icon.png / icon.ico from src\assets\logo.webp
+│  ├─ MeowluncherWinK.ahk  AutoHotkey v2 script: Win+K opens Meowluncher (copy to Startup)
 │  ├─ set-icon.js       stamps the icon on the built exe (rcedit)
 │  └─ make-shortcuts.ps1 creates Meowluncher.lnk (folder, Desktop, Start Menu)
 ├─ artifacts\           screenshots used in this README
