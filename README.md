@@ -1,13 +1,29 @@
 # Meowluncher
 
-A small launcher for your own apps: open it and it shows MeowCord, MeowTube, MeowLify and anything else you add — one click opens the app.
+The home of the Meow apps: open it and it shows MeowCord, MeowTube, MeowLify and MeowNotes — one click (or their number key) opens the app.
 
-**Download:** the ready-to-run build is attached to [Releases](https://github.com/Lucalilo10/Meowluncher/releases) — unzip `Meowluncher-win32-x64.zip` and run `Meowluncher.exe`. It starts with an empty list; add your apps with **Add app** (each app needs its `meowluncher.json`).
+It is made for the Meow apps only: each one ships a `meowluncher.json` manifest in its project root, and Meowluncher refuses any app that does not have one (or whose manifest points at a different `.exe`).
+
+**Download:** the ready-to-run build is attached to [Releases](https://github.com/Lucalilo10/Meowluncher/releases) — unzip `Meowluncher-win32-x64.zip` and run `Meowluncher.exe`. It starts with an empty list; add your Meow apps with **Add app** (each app needs its `meowluncher.json`).
+
+## The Meow apps
+
+| App | What it is | Project folder | `meowluncher.json` |
+| --- | --- | --- | --- |
+| **MeowCord** | Chat, voice & servers with your friends | `D:\Programming\Meowcord` | `exe: "Meowcord.exe"`, `watch.dirs: []` |
+| **MeowTube** | Local video library & downloader | `I:\Media\Local youtube ai` | `exe: "Meowtube.exe"`, `watch.names: ["Meowtube.exe", "electron.exe"]` |
+| **MeowLify** | Your local music player | `I:\Media\MeowLify` | `exe: "dist/MeowLify-win32-x64/MeowLify.exe"` |
+| **MeowNotes** | Quick Markdown notes, one hotkey away | `D:\Programming\MeowNotes` | `exe: "dist/MeowNotes-win32-x64/MeowNotes.exe"` |
+
+Add them with **Add app** — each app is described by its own manifest, so its card shows the right name, icon, colour and running status without editing Meowluncher.
+
+Release notes for the apps themselves live in their own READMEs; see [MeowCord](https://github.com/Lucalilo10/Meowcord), [MeowTube](https://github.com/Lucalilo10/meowtube) and [MeowLify](https://github.com/Lucalilo10/MeowLify).
 
 ## Open it
 
 - **`Meowluncher.lnk`** in this folder (also on the Desktop and in the Start Menu) — double-click it
 - Or directly: `dist\Meowluncher-win32-x64\Meowluncher.exe`
+- Or with `Win+K` — see [Win+K opens Meowluncher](#wink-opens-meowluncher-optional)
 - From source: `npm install` once, then `npm start`
 
 If the shortcuts go missing (folder moved, new PC), run `RunMeFirst.bat` (or `npm run shortcuts`) to recreate them.
@@ -51,16 +67,17 @@ Meowluncher\
 
 ## What it does
 
-- A card per app with its icon, name, short description and a live **Running** / **Not running** status (checked every 2 seconds)
-- Click a card or its **Open app** button (or press its number key `1` `2` `3`) to launch it
+- One card per Meow app with its icon, name, short description and a live **Running** / **Not running** status (checked every 2 seconds)
+- Click a card or its **Open app** button (or press its number key `1` `2` `3` `4`) to launch it
 - The folder button opens the app's folder, the trash button removes it from Meowluncher only (the app's files are never touched)
-- **Add app**: pick an `.exe`, Meowluncher checks that the app ships a `meowluncher.json` manifest (its **pass**) and previews the name, icon and description from it — press **Add to list** to confirm. No manifest, a broken one, or a manifest that points at a different `.exe` → the app is refused and the sheet says why. An app already in the list is refused too.
+- **Add app**: pick an `.exe`, Meowluncher checks that the app ships a `meowluncher.json` manifest (its **pass**) and previews the name, icon and description from it — press **Add to list** to confirm. No manifest, a broken one, or a manifest that points at a different `.exe` → the app is refused and the sheet says why. An app already in the list is refused too. This is what keeps the launcher limited to the Meow apps: apps without a manifest are not accepted.
+- One window only — launching Meowluncher again (shortcut, `Win+K`, a second double-click) brings the existing window back to the front
 
 ## Manifests: `meowluncher.json` (the pass + the card details)
 
-Every app that Meowluncher may accept has a `meowluncher.json` in its project root (the folder the app's `.exe` was picked from, or up to 4 folders above it). The launcher does two things with it:
+Every Meow app has a `meowluncher.json` in its project root (the folder the app's `.exe` was picked from, or up to 4 folders above it). The launcher does two things with it:
 
-1. **Pass** — without a valid manifest whose `exe` is exactly the file you picked, the app is refused.
+1. **Pass** — without a valid manifest whose `exe` is exactly the file you picked, the app is refused. Only apps built for the Meow collection ship one.
 2. **Details** — name, tagline, icon, accent colour and running-detection (`watch`) are read from the manifest, so each app describes itself; you edit the manifest in the app's folder, not `apps.json`.
 
 ```json
@@ -96,16 +113,17 @@ Rules the launcher follows when you pick a file:
 - A manifest that is not valid JSON, or lacks `meowluncher`, `name` or `exe`, refuses the app (`its meowluncher.json is invalid or incomplete`).
 - Picking a `meowluncher.json` itself works too — its `exe` is what gets checked.
 - An app whose `exe` path or manifest path is already in the list is refused as a duplicate.
-- Each of the three apps has its own `meowluncher.json` in its project root, and a "Meowluncher" section in its README explaining its fields:
+- Each of the four Meow apps has its own `meowluncher.json` in its project root, and a "Meowluncher" section in its README explaining its fields:
   - MeowCord (`D:\Programming\Meowcord`) — `exe: "Meowcord.exe"`, `watch.dirs: []`
   - MeowTube (`I:\Media\Local youtube ai`) — `exe: "Meowtube.exe"`, `watch.names: ["Meowtube.exe", "electron.exe"]`
   - MeowLify (`I:\Media\MeowLify`) — `exe: "dist/MeowLify-win32-x64/MeowLify.exe"`
+  - MeowNotes (`D:\Programming\MeowNotes`) — `exe: "dist/MeowNotes-win32-x64/MeowNotes.exe"`, `watch.names: ["MeowNotes.exe"]`
 
 Example: MeowTube starts through `Meowtube.exe`, which opens `electron.exe` from its own folder, so its `watch` lists both names and leaves `dirs` out (→ the exe's folder). MeowCord unpacks itself and runs from `%LOCALAPPDATA%\Meowcord\app-<version>\`, so its `watch.dirs` is `[]` (any folder).
 
 ## The app list: `apps.json`
 
-One file in the project root — the launcher keeps it up to date when you add or remove an app:
+One file in the project root — the launcher keeps it up to date when you add or remove a Meow app:
 
 | Field | Meaning |
 | --- | --- |
@@ -119,7 +137,7 @@ One file in the project root — the launcher keeps it up to date when you add o
 | `watch` | How to detect that the app is running: `names` (process names) and `dirs` (only count processes from these folders; empty = any folder) |
 | `manifest` | Path to the app's `meowluncher.json` |
 
-When an entry has `manifest`, the launcher re-reads that file every time it starts and refreshes `name`, `tagline`, `path`, `cwd`, `icon`, `accent` and `watch` from it (if the manifest is gone or broken, the values stored in `apps.json` are kept). So the normal way to change a card is to edit the app's `meowluncher.json`; you only need `apps.json` to remove an entry by hand or for apps added before manifests existed.
+When an entry has `manifest`, the launcher re-reads that file every time it starts and refreshes `name`, `tagline`, `path`, `cwd`, `icon`, `accent` and `watch` from it (if the manifest is gone or broken, the values stored in `apps.json` are kept). So the normal way to change a card is to edit the app's `meowluncher.json`; you only need `apps.json` to remove an entry by hand.
 
 The built exe reads its own copy of the list at `dist\Meowluncher-win32-x64\resources\app\apps.json` (an app's manifest itself stays in the app's folder). Running `npm run build` copies the root `apps.json` there again; if you only use the UI or hand-edit the list, edit the one the exe actually reads (or edit the root one and rebuild).
 
