@@ -6,19 +6,6 @@ It is made for the Meow apps only: each one ships a `meowluncher.json` manifest 
 
 **Download:** the ready-to-run build is attached to [Releases](https://github.com/Lucalilo10/Meowluncher/releases) — unzip `Meowluncher-win32-x64.zip` and run `Meowluncher.exe`. It starts with an empty list; add your Meow apps with **Add app** (each app needs its `meowluncher.json`).
 
-## The Meow apps
-
-| App | What it is | Project folder | `meowluncher.json` |
-| --- | --- | --- | --- |
-| **MeowCord** | Chat, voice & servers with your friends | `D:\Programming\Meowcord` | `exe: "Meowcord.exe"`, `watch.dirs: []` |
-| **MeowTube** | Local video library & downloader | `I:\Media\Local youtube ai` | `exe: "Meowtube.exe"`, `watch.names: ["Meowtube.exe", "electron.exe"]` |
-| **MeowLify** | Your local music player | `I:\Media\MeowLify` | `exe: "dist/MeowLify-win32-x64/MeowLify.exe"` |
-| **MeowNotes** | Quick Markdown notes, one hotkey away | `D:\Programming\MeowNotes` | `exe: "dist/MeowNotes-win32-x64/MeowNotes.exe"` |
-
-Add them with **Add app** — each app is described by its own manifest, so its card shows the right name, icon, colour and running status without editing Meowluncher.
-
-Release notes for the apps themselves live in their own READMEs; see [MeowCord](https://github.com/Lucalilo10/Meowcord), [MeowTube](https://github.com/Lucalilo10/meowtube) and [MeowLify](https://github.com/Lucalilo10/MeowLify).
-
 ## Open it
 
 - **`Meowluncher.lnk`** in this folder (also on the Desktop and in the Start Menu) — double-click it
