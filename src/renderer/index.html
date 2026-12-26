@@ -12,7 +12,7 @@
       <img class="brand-icon" src="../assets/icon.png" alt="" draggable="false">
       <div class="brand-text">
         <span class="brand-name">Meowluncher</span>
-        <span class="brand-sub">My apps</span>
+        <span class="brand-sub" id="brand-sub">My apps</span>
       </div>
     </div>
     <div class="win-controls">
@@ -28,8 +28,15 @@
   <main>
     <section class="hero">
       <div class="hero-text">
-        <h1>Welcome back</h1>
-        <p>Click any app and it opens right away.</p>
+        <div class="tabs" role="tablist" aria-label="Meowluncher views">
+          <button class="tab active" type="button" role="tab" data-view="mine" aria-selected="true">My apps</button>
+          <button class="tab" type="button" role="tab" data-view="install" aria-selected="false">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg>
+            Install meows
+          </button>
+        </div>
+        <h1 id="hero-title">Welcome back</h1>
+        <p id="hero-sub">Click any app and it opens right away.</p>
       </div>
       <div class="hero-side">
         <span id="running-chip" class="chip"><i class="dot"></i><span>Nothing running</span></span>
@@ -47,10 +54,20 @@
       <h2>No apps here yet</h2>
       <p>Hit <strong>Add app</strong> and pick an app's <code>.exe</code>. Only apps that ship a <code>meowluncher.json</code> file (their pass) are accepted — the name, icon and description come from that file.</p>
     </section>
+
+    <!-- Install meows: the owner's apps on GitHub Releases, installed into a folder the user picks -->
+    <section id="install-view" class="install" hidden>
+      <div id="install-grid" class="grid install-grid" aria-live="polite"></div>
+      <section id="install-empty" class="empty" hidden>
+        <div class="empty-icon" aria-hidden="true">📦</div>
+        <h2>No installs listed</h2>
+        <p>Add apps to <code>install.json</code> next to <code>apps.json</code> and they show up here.</p>
+      </section>
+    </section>
   </main>
 
   <footer class="footer">
-    <span>Press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> … to launch apps quickly</span>
+    <span id="footer-hint">Press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> … to launch apps quickly</span>
     <span class="footer-path" title="The app list lives in apps.json inside the Meowluncher folder — you can edit it by hand"></span>
   </footer>
 

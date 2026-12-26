@@ -1,10 +1,10 @@
 # Meowluncher
 
-The home of the Meow apps: open it and it shows MeowCord, MeowTube, MeowLify and MeowNotes — one click (or their number key) opens the app.
+The home of the Meow apps: open it and it shows MeowCord, MeowTube, MeowLify, MeowNotes and MeowStats — one click (or their number key) opens the app. Its **Install meows** tab downloads the apps from GitHub Releases straight into a folder you pick.
 
 It is made for the Meow apps only: each one ships a `meowluncher.json` manifest in its project root, and Meowluncher refuses any app that does not have one (or whose manifest points at a different `.exe`).
 
-**Download:** the ready-to-run build is attached to [Releases](https://github.com/Lucalilo10/Meowluncher/releases) — unzip `Meowluncher-win32-x64.zip` and run `Meowluncher.exe`. It starts with an empty list; add your Meow apps with **Add app** (each app needs its `meowluncher.json`).
+**Download:** the ready-to-run build is attached to [Releases](https://github.com/Lucalilo10/Meowluncher/releases) — unzip `Meowluncher-win32-x64.zip` and run `Meowluncher.exe`. It starts with an empty list: open **Install meows** to download your apps into a folder you choose, or add them one by one with **Add app** (each app needs its `meowluncher.json`).
 
 ## Open it
 
@@ -37,12 +37,14 @@ Meowluncher\
 ├─ Meowluncher.lnk      shortcut to the built exe (made by RunMeFirst.bat / npm run shortcuts)
 ├─ RunMeFirst.bat       (re)creates the shortcuts: this folder + Desktop + Start Menu
 ├─ apps.json            your app list — created and updated by the window (not committed: local paths)
+├─ install.json         catalog for the Install meows tab: GitHub repo, release asset, folder, icon, size
 ├─ package.json         npm scripts: start, build, icon, shortcuts
 ├─ src\
-│  ├─ main.js           main process: reads apps.json, launches apps, watches running status
+│  ├─ main.js           main process: reads apps.json, launches apps, watches running status, installs from GitHub
 │  ├─ preload.js        safe bridge between main and the window (window.meowluncher)
 │  ├─ renderer\         the window itself: index.html, styles.css, app.js
 │  └─ assets\           logo.webp (source picture) + icon.png / icon.ico (generated from it)
+│     └─ install\       card icons for the Install meows tab (one PNG per app)
 ├─ tools\
 │  ├─ make_icon.py      builds icon.png / icon.ico from src\assets\logo.webp
 │  ├─ MeowluncherWinK.ahk  AutoHotkey v2 script: Win+K opens Meowluncher (copy to Startup)
@@ -54,11 +56,51 @@ Meowluncher\
 
 ## What it does
 
+- Two tabs in the header: **My apps** (your list) and **Install meows** (downloads your apps from GitHub Releases into a folder you pick — see [Install meows](#install-meows-download-your-apps-from-github))
 - One card per Meow app with its icon, name, short description and a live **Running** / **Not running** status (checked every 2 seconds)
 - Click a card or its **Open app** button (or press its number key `1` `2` `3` `4`) to launch it
 - The folder button opens the app's folder, the trash button removes it from Meowluncher only (the app's files are never touched)
 - **Add app**: pick an `.exe`, Meowluncher checks that the app ships a `meowluncher.json` manifest (its **pass**) and previews the name, icon and description from it — press **Add to list** to confirm. No manifest, a broken one, or a manifest that points at a different `.exe` → the app is refused and the sheet says why. An app already in the list is refused too. This is what keeps the launcher limited to the Meow apps: apps without a manifest are not accepted.
 - One window only — launching Meowluncher again (shortcut, `Win+K`, a second double-click) brings the existing window back to the front
+
+## Install meows (download your apps from GitHub)
+
+The **Install meows** tab lists every app from `install.json` with its icon, name, description, GitHub repo and size. Each card shows whether the release asset is really on GitHub (**On GitHub** / **Not on GitHub yet**, checked with a tiny `Range: bytes=0-0` request to `releases/latest/download/<asset>`) and an **In your list** badge when the app is already in My apps.
+
+Press **Install**:
+
+1. A folder picker opens (it remembers the last folder you used in `%APPDATA%\Meowluncher\install-prefs.json`). The app goes into a subfolder of the folder you pick: `<picked folder>\<folder from install.json>` (for example `D:\Apps` → `D:\Apps\MeowStats`). If that subfolder already exists and has files, Meowluncher asks **Install anyway / Cancel** first.
+2. The release asset is downloaded from `https://github.com/<owner>/<repo>/releases/latest/download/<asset>` into `%TEMP%\Meowluncher-install\…`, with progress on the card. **Cancel** stops the download and removes the folder Meowluncher created.
+3. `kind: "zip"` → the zip is extracted with Windows' built-in `tar.exe` (PowerShell `Expand-Archive` as fallback), and the `meowluncher.json` inside it (up to 3 folders deep) is the app's pass and details, exactly like Add app. `kind: "exe"` → the single exe is copied and the `manifest` from `install.json` is written next to it as `meowluncher.json`.
+4. The app is added to **My apps** automatically (its manifest id is used, so the same app never appears twice). If it is already in the list, only the files are installed.
+
+Releases used by the catalog:
+
+| App | GitHub repo | Release asset | `kind` |
+| --- | --- | --- | --- |
+| MeowCord | [Lucalilo10/Meowcord](https://github.com/Lucalilo10/Meowcord/releases) | `Meowcord.exe` (v3.2.0) | `exe` + `manifest` from `install.json` |
+| MeowTube | [Lucalilo10/meowtube](https://github.com/Lucalilo10/meowtube/releases) | `MeowTube-win32-x64.zip` (v1.0.0) | `zip` (portable build; downloads still need Node.js, ffmpeg and yt-dlp) |
+| MeowLify | [Lucalilo10/MeowLify](https://github.com/Lucalilo10/MeowLify/releases) | `MeowLify-win32-x64.zip` (v1.0.0) | `zip` |
+| MeowNotes | [Lucalilo10/MeowNotes](https://github.com/Lucalilo10/MeowNotes/releases) | `MeowNotes-win32-x64.zip` (v1.0.0) | `zip` |
+| MeowStats | [Lucalilo10/MeowStats](https://github.com/Lucalilo10/MeowStats/releases) | `MeowStats-win32-x64.zip` (v1.0.0) | `zip` |
+| Meowluncher | [Lucalilo10/Meowluncher](https://github.com/Lucalilo10/Meowluncher/releases) | `Meowluncher-win32-x64.zip` (v1.1.0) | `zip` |
+
+`install.json` (next to `apps.json`, in the project root and inside the built app):
+
+| Field | Meaning |
+| --- | --- |
+| `owner` | GitHub user or org that owns the repos |
+| `apps[].id` | Must match the app's manifest `id` — used for the *In your list* badge and to avoid adding it twice |
+| `apps[].name` / `tagline` / `accent` | Card text and colour |
+| `apps[].repo` | Repository name under `owner` |
+| `apps[].asset` | Exact file name of the release asset |
+| `apps[].kind` | `"zip"` (asset is a zip with the app folder + its `meowluncher.json` inside) or `"exe"` (asset is one exe) |
+| `apps[].folder` | Folder name created inside the folder the user picks |
+| `apps[].icon` | Card icon, relative to `src\assets` (e.g. `install/meowstats.png`) |
+| `apps[].sizeMB` | Approximate download size (the real size is read from GitHub when available) |
+| `apps[].exe` + `apps[].manifest` | Only for `kind: "exe"`: the exe name and the `meowluncher.json` to write next to it |
+
+Release zips are built from each app's `dist\<App>-win32-x64` folder with a self-contained `meowluncher.json` added at the top of that folder (its `exe`, `icon` and `watch` point at files inside the folder), so the downloaded app works from wherever the user installed it.
 
 ## Manifests: `meowluncher.json` (the pass + the card details)
 
@@ -130,9 +172,9 @@ The built exe reads its own copy of the list at `dist\Meowluncher-win32-x64\reso
 
 ## Screenshots
 
-| Launcher | Adding an app (details read from its `meowluncher.json`) | Refused: no manifest |
-| --- | --- | --- |
-| ![Meowluncher](artifacts/preview.png) | ![Add app sheet](artifacts/preview-modal.png) | ![Rejected](artifacts/preview-reject.png) |
+| Launcher | Install meows | Adding an app (details read from its `meowluncher.json`) | Refused: no manifest |
+| --- | --- | --- | --- |
+| ![Meowluncher](artifacts/preview.png) | ![Install meows](artifacts/preview-install.png) | ![Add app sheet](artifacts/preview-modal.png) | ![Rejected](artifacts/preview-reject.png) |
 
 ## The logo
 

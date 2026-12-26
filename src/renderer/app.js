@@ -1,6 +1,7 @@
 // Meowluncher renderer: draws the app cards and talks to the main process through window.meowluncher.
 const api = window.meowluncher;
 
+const mainEl = document.querySelector('main');
 const grid = document.getElementById('grid');
 const empty = document.getElementById('empty');
 const runningChip = document.getElementById('running-chip');
@@ -19,14 +20,32 @@ const rejectReason = document.getElementById('reject-reason');
 const rejectPath = document.getElementById('reject-path');
 const btnAddConfirm = document.getElementById('btn-add-confirm');
 const btnPickAgain = document.getElementById('btn-pick-again');
+const heroTitle = document.getElementById('hero-title');
+const heroSub = document.getElementById('hero-sub');
+const brandSub = document.getElementById('brand-sub');
+const btnAdd = document.getElementById('btn-add');
+const footerHint = document.getElementById('footer-hint');
+const installView = document.getElementById('install-view');
+const installGrid = document.getElementById('install-grid');
+const installEmpty = document.getElementById('install-empty');
+const tabs = [...document.querySelectorAll('.tab')];
 
 let apps = [];
 let pending = null; // the inspected app waiting in the sheet (null while the sheet shows a rejection)
 let addBusy = false;
 
+/* ---------------------------------------------------------------- install meows state */
+
+let view = 'mine'; // 'mine' | 'install'
+let catalog = []; // install.json entries (+ inList) from the main process
+let avail = {}; // id -> { status: 'checking'|'available'|'unavailable', sizeBytes, error }
+let installs = {}; // id -> { phase, percent, received, total }
+let notes = {}; // id -> { text, type: 'ok'|'error'|'' } shown under the card
+
 const SVG = {
   folder: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.2h7.5A2.5 2.5 0 0 1 21 9.7v7.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/></svg>',
   trash: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V5.2A1.2 1.2 0 0 1 10.7 4h2.6a1.2 1.2 0 0 1 1.2 1.2V7M6.5 7l.9 11.2A2 2 0 0 0 9.4 20h5.2a2 2 0 0 0 2-1.8L17.5 7M10 11v5M14 11v5"/></svg>',
+  cancel: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>',
 };
 
 function esc(value) {
@@ -38,6 +57,13 @@ function initials(name) {
   if (!words.length) return '?';
   if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
   return (words[0][0] + words[1][0]).toUpperCase();
+}
+
+function formatBytes(n) {
+  const bytes = Number(n) || 0;
+  if (bytes <= 0) return '';
+  if (bytes >= 1048576) return (bytes / 1048576).toFixed(bytes >= 10485760 ? 0 : 1) + ' MB';
+  return Math.max(1, Math.round(bytes / 1024)) + ' KB';
 }
 
 function statusInfo(a) {
@@ -128,9 +154,293 @@ function updateRunningChip() {
 function render() {
   grid.innerHTML = '';
   apps.forEach((a, i) => grid.appendChild(makeCard(a, i)));
-  empty.hidden = apps.length > 0;
+  empty.hidden = view !== 'mine' || apps.length > 0;
   updateRunningChip();
+  syncInstallInList();
 }
+
+/* ---------------------------------------------------------------- views (My apps / Install meows) */
+
+function setView(next) {
+  view = next === 'install' ? 'install' : 'mine';
+  const isInstall = view === 'install';
+  grid.hidden = isInstall;
+  empty.hidden = isInstall || apps.length > 0;
+  installView.hidden = !isInstall;
+  heroTitle.textContent = isInstall ? 'Install meows' : 'Welcome back';
+  heroSub.textContent = isInstall
+    ? 'Download your Meow apps from GitHub straight into a folder you pick.'
+    : 'Click any app and it opens right away.';
+  runningChip.hidden = isInstall;
+  btnAdd.hidden = isInstall;
+  brandSub.textContent = isInstall ? 'Install meows' : 'My apps';
+  for (const t of tabs) {
+    const on = t.dataset.view === view;
+    t.classList.toggle('active', on);
+    t.setAttribute('aria-selected', on ? 'true' : 'false');
+  }
+  if (isInstall) {
+    footerHint.textContent = 'Installs download from GitHub Releases into a folder you choose, then join My apps';
+    if (!catalog.length && !installLoaded) loadInstall();
+  } else {
+    footerHint.innerHTML = 'Press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> … to launch apps quickly';
+  }
+  mainEl.scrollTop = 0;
+}
+
+for (const t of tabs) t.addEventListener('click', () => setView(t.dataset.view));
+
+/* ---------------------------------------------------------------- install cards */
+
+let installLoaded = false;
+
+function makeInstallCard(item, index) {
+  const card = document.createElement('article');
+  card.className = 'card install-card';
+  card.dataset.id = item.id;
+  card.style.setProperty('--accent', item.accent);
+  card.style.setProperty('--i', index);
+  card.title = item.repo || '';
+  const icon = item.icon
+    ? `<img src="${esc(item.icon)}" alt="" draggable="false">`
+    : `<span class="letter">${esc(initials(item.name))}</span>`;
+
+  card.innerHTML = `
+    <div class="card-head">
+      <div class="app-icon">${icon}</div>
+      <span class="status-pill install-pill"><i class="dot"></i><span class="pill-text"></span></span>
+    </div>
+    <div class="card-body">
+      <h2>${esc(item.name)}</h2>
+      <p>${esc(item.tagline || '')}</p>
+      <div class="install-meta">
+        <span class="repo" title="${esc(item.repo)}">${esc(item.repo)}</span>
+        <span class="size"></span>
+        <span class="mini-badge" hidden>In your list</span>
+      </div>
+    </div>
+    <div class="install-msg" hidden></div>
+    <div class="progress" hidden><div class="bar"></div></div>
+    <div class="card-foot">
+      <button class="launch install-btn" type="button" data-act="install"><span class="launch-label">Install</span></button>
+      <button class="icon-btn cancel-btn" type="button" data-act="cancel" title="Cancel install" aria-label="Cancel install" hidden>${SVG.cancel}</button>
+    </div>`;
+  updateInstallCard(item.id, card);
+  return card;
+}
+
+function updateInstallCard(id, el) {
+  const card = el || installGrid.querySelector(`.install-card[data-id="${CSS.escape(id)}"]`);
+  const item = catalog.find((c) => c.id === id);
+  if (!card || !item) return;
+
+  const a = avail[id] || { status: 'checking' };
+  const st = installs[id];
+  const note = notes[id];
+  const pill = card.querySelector('.install-pill');
+  const pillText = card.querySelector('.pill-text');
+  const btn = card.querySelector('.install-btn');
+  const btnLabel = card.querySelector('.launch-label');
+  const cancelBtn = card.querySelector('.cancel-btn');
+  const prog = card.querySelector('.progress');
+  const bar = card.querySelector('.bar');
+  const msg = card.querySelector('.install-msg');
+  const size = card.querySelector('.size');
+  const badge = card.querySelector('.mini-badge');
+
+  badge.hidden = !item.inList;
+  const sizeText = formatBytes(a.sizeBytes) || (item.sizeMB ? `~${item.sizeMB} MB` : '');
+  size.textContent = sizeText;
+
+  // status pill: install phase wins, then GitHub availability, then "in your list"
+  card.classList.remove('is-installing', 'is-done', 'is-error', 'is-offline', 'is-available');
+  let pillClass = '';
+  let text = '';
+  if (st) {
+    card.classList.add('is-installing');
+    pillClass = 'busy';
+    if (st.phase === 'download') text = st.percent > 0 ? `Downloading ${st.percent}%` : 'Starting download…';
+    else if (st.phase === 'extract') text = 'Extracting…';
+    else if (st.phase === 'finalize') text = 'Finishing up…';
+    else if (st.phase === 'canceling') text = 'Canceling…';
+    else text = 'Installing…';
+  } else if (a.status === 'checking') {
+    text = 'Checking GitHub…';
+  } else if (a.status === 'available') {
+    card.classList.add('is-available');
+    pillClass = 'avail';
+    text = 'On GitHub';
+  } else {
+    card.classList.add('is-offline');
+    pillClass = 'off';
+    text = 'Not on GitHub yet';
+  }
+  pill.classList.remove('busy', 'avail', 'off');
+  if (pillClass) pill.classList.add(pillClass);
+  if (pillText.textContent !== text) pillText.textContent = text;
+  pill.title = a.status === 'unavailable' && a.error ? a.error : '';
+
+  // main button
+  btn.disabled = !!st || a.status === 'checking' || a.status === 'unavailable';
+  let label = 'Install';
+  if (st) {
+    label = st.phase === 'canceling' ? 'Canceling…' : st.phase === 'download' ? `Downloading ${st.percent || 0}%` : st.phase === 'extract' ? 'Extracting…' : st.phase === 'finalize' ? 'Finishing up…' : 'Installing…';
+  } else if (a.status === 'checking') {
+    label = 'Checking…';
+  } else if (a.status === 'unavailable') {
+    label = 'Not available yet';
+  } else if (item.inList) {
+    label = 'Install again';
+  }
+  if (btnLabel.textContent !== label) btnLabel.textContent = label;
+  btn.classList.toggle('busy', !!st);
+  cancelBtn.hidden = !st || st.phase === 'canceling';
+  cancelBtn.disabled = !st || st.phase === 'canceling';
+
+  // progress bar
+  prog.hidden = !st;
+  prog.classList.toggle('indeterminate', !!st && st.phase !== 'download');
+  bar.style.width = st && st.phase === 'download' ? Math.max(2, Math.min(100, st.percent || 0)) + '%' : '';
+
+  // message line under the body
+  if (note && note.text) {
+    msg.hidden = false;
+    msg.className = 'install-msg ' + (note.type || '');
+    msg.textContent = note.text;
+    msg.title = note.text;
+  } else {
+    msg.hidden = true;
+    msg.textContent = '';
+    msg.title = '';
+  }
+}
+
+function syncInstallInList() {
+  if (!catalog.length) return;
+  let changed = false;
+  for (const item of catalog) {
+    const inList = apps.some((a) => a.id === item.id);
+    if (item.inList !== inList) {
+      item.inList = inList;
+      changed = true;
+    }
+    updateInstallCard(item.id);
+  }
+  return changed;
+}
+
+async function loadInstall() {
+  installLoaded = true;
+  try {
+    catalog = (await api.installCatalog()) || [];
+  } catch {
+    catalog = [];
+  }
+  installGrid.innerHTML = '';
+  catalog.forEach((item, i) => installGrid.appendChild(makeInstallCard(item, i)));
+  installEmpty.hidden = catalog.length > 0;
+  if (catalog.length) checkAvailability();
+}
+
+async function checkAvailability() {
+  if (!catalog.length) return;
+  for (const item of catalog) {
+    if (!avail[item.id]) {
+      avail[item.id] = { status: 'checking' };
+      updateInstallCard(item.id);
+    }
+  }
+  let res = {};
+  try { res = (await api.installCheck()) || {}; } catch { res = {}; }
+  for (const item of catalog) {
+    const r = res[item.id];
+    avail[item.id] = r && r.available
+      ? { status: 'available', sizeBytes: r.sizeBytes || 0 }
+      : { status: 'unavailable', error: (r && r.error) || 'Not on GitHub yet' };
+    updateInstallCard(item.id);
+  }
+}
+
+async function startInstall(id) {
+  const item = catalog.find((c) => c.id === id);
+  if (!item || installs[id]) return;
+  let chosen = null;
+  try {
+    chosen = await api.installChooseFolder(id);
+  } catch (e) {
+    toast((e && e.message) || "Couldn't open the folder picker", 'error');
+    return;
+  }
+  if (!chosen || chosen.canceled) {
+    if (chosen && chosen.error) toast(chosen.error, 'error');
+    return;
+  }
+  delete notes[id];
+  installs[id] = { phase: 'download', percent: 0, received: 0, total: 0 };
+  updateInstallCard(id);
+
+  const res = await api.installRun(id, chosen.parentDir);
+  delete installs[id];
+
+  if (res && res.ok) {
+    if (res.apps) {
+      apps = res.apps;
+      render();
+    } else {
+      syncInstallInList();
+    }
+    let toastText = `“${res.name}” was installed to the folder you picked`;
+    let noteType = 'ok';
+    if (res.added) toastText = `“${res.name}” was installed and added to My apps`;
+    else if (res.alreadyInList) toastText = `“${res.name}” was installed — it's already in My apps`;
+    else if (res.addError) {
+      toastText = `“${res.name}” was installed, but it couldn't be added to My apps`;
+      noteType = 'error';
+    }
+    notes[id] = { text: res.addError ? `Installed to ${res.dest} — not added to My apps: ${res.addError}` : `Installed to ${res.dest}`, type: noteType };
+    updateInstallCard(id);
+    toast(toastText, noteType);
+  } else if (res && res.canceled) {
+    notes[id] = { text: 'Install canceled — nothing was kept.', type: '' };
+    updateInstallCard(id);
+    toast('Install canceled', '');
+  } else {
+    const reason = (res && res.error) || "Couldn't install the app";
+    notes[id] = { text: reason, type: 'error' };
+    updateInstallCard(id);
+    toast(reason, 'error');
+  }
+}
+
+async function cancelInstall(id) {
+  const st = installs[id];
+  if (!st || st.phase === 'canceling') return;
+  st.phase = 'canceling';
+  updateInstallCard(id);
+  try { await api.installCancel(); } catch { /* the run call will report the outcome */ }
+}
+
+installGrid.addEventListener('click', (e) => {
+  const button = e.target.closest('[data-act]');
+  if (!button) return;
+  const card = button.closest('.install-card');
+  const item = card && catalog.find((c) => c.id === card.dataset.id);
+  if (!item) return;
+  if (button.dataset.act === 'install') startInstall(item.id);
+  else if (button.dataset.act === 'cancel') cancelInstall(item.id);
+});
+
+api.onInstallProgress((p) => {
+  if (!p || !p.id || !installs[p.id]) return;
+  const st = installs[p.id];
+  if (p.phase === 'done' || p.phase === 'error' || p.phase === 'canceled') return; // the run call's result finishes the card
+  if (st.phase === 'canceling' && p.phase !== 'canceled') return;
+  st.phase = p.phase;
+  if (typeof p.percent === 'number') st.percent = p.percent;
+  st.received = p.received || 0;
+  st.total = p.total || 0;
+  updateInstallCard(p.id);
+});
 
 /* ---------------------------------------------------------------- actions */
 
@@ -142,14 +452,15 @@ async function launchCard(a, button) {
   const res = await api.launch(a.id);
   if (!res.ok) {
     button.classList.remove('busy');
-    label.textContent = 'Open app';
+    button.querySelector('.launch-label').textContent = 'Open app';
     toast(res.error || "Couldn't open the app", 'error');
     return;
   }
   toast(`Opening “${a.name}”…`, 'ok');
   setTimeout(() => {
     button.classList.remove('busy');
-    label.textContent = 'Open app';
+    const l = button.querySelector('.launch-label');
+    if (l) l.textContent = 'Open app';
   }, 1400);
   setTimeout(refreshList, 1300);
 }
@@ -174,6 +485,7 @@ async function removeCard(a) {
 async function refreshList() {
   apps = await api.list();
   syncAllCards();
+  syncInstallInList();
 }
 
 function cardFromEvent(e) {
@@ -309,6 +621,7 @@ window.addEventListener('keydown', (e) => {
   const tag = (e.target && e.target.tagName) || '';
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
   if (/^[1-9]$/.test(e.key)) {
+    if (view !== 'mine') return;
     const a = apps[Number(e.key) - 1];
     if (!a) return;
     const card = grid.querySelector(`.card[data-id="${CSS.escape(a.id)}"]`);
@@ -325,9 +638,14 @@ api.onStatus((map) => {
 
 api.onRefreshStatus(refreshList);
 
+// test hook: main sends 'view' to open a view before a screenshot
+api.onView((v) => setView(v));
+
 /* ---------------------------------------------------------------- start */
 
 (async function start() {
   apps = await api.list();
   render();
+  setView('mine');
+  loadInstall();
 })();

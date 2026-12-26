@@ -1,0 +1,88 @@
+﻿{
+  "owner": "Lucalilo10",
+  "apps": [
+    {
+      "id": "meowcord",
+      "name": "MeowCord",
+      "tagline": "Chat, voice & servers with your friends",
+      "accent": "#7c8cff",
+      "repo": "Meowcord",
+      "asset": "Meowcord.exe",
+      "kind": "exe",
+      "folder": "MeowCord",
+      "icon": "install/meowcord.png",
+      "sizeMB": 101.9,
+      "exe": "Meowcord.exe",
+      "manifest": {
+        "meowluncher": 1,
+        "id": "meowcord",
+        "name": "MeowCord",
+        "tagline": "Chat, voice & servers with your friends",
+        "exe": "Meowcord.exe",
+        "icon": "client/assets/Meowcord.ico",
+        "accent": "#7c8cff",
+        "watch": { "names": ["Meowcord.exe"], "dirs": [] }
+      }
+    },
+    {
+      "id": "meowtube",
+      "name": "MeowTube",
+      "tagline": "Local video library & downloader",
+      "accent": "#ff5d6c",
+      "repo": "meowtube",
+      "asset": "MeowTube-win32-x64.zip",
+      "kind": "zip",
+      "folder": "MeowTube",
+      "icon": "install/meowtube.png",
+      "sizeMB": 154.8
+    },
+    {
+      "id": "meowlify",
+      "name": "MeowLify",
+      "tagline": "Your local music player",
+      "accent": "#3ddc97",
+      "repo": "MeowLify",
+      "asset": "MeowLify-win32-x64.zip",
+      "kind": "zip",
+      "folder": "MeowLify",
+      "icon": "install/meowlify.png",
+      "sizeMB": 133.3
+    },
+    {
+      "id": "meownotes",
+      "name": "MeowNotes",
+      "tagline": "Quick Markdown notes, one hotkey away",
+      "accent": "#ffb84d",
+      "repo": "MeowNotes",
+      "asset": "MeowNotes-win32-x64.zip",
+      "kind": "zip",
+      "folder": "MeowNotes",
+      "icon": "install/meownotes.png",
+      "sizeMB": 120.3
+    },
+    {
+      "id": "meowstats",
+      "name": "MeowStats",
+      "tagline": "How much you use your Meow apps",
+      "accent": "#39c5bb",
+      "repo": "MeowStats",
+      "asset": "MeowStats-win32-x64.zip",
+      "kind": "zip",
+      "folder": "MeowStats",
+      "icon": "install/meowstats.png",
+      "sizeMB": 120.5
+    },
+    {
+      "id": "meowluncher",
+      "name": "Meowluncher",
+      "tagline": "One window that launches all your Meow apps",
+      "accent": "#7c5cff",
+      "repo": "Meowluncher",
+      "asset": "Meowluncher-win32-x64.zip",
+      "kind": "zip",
+      "folder": "Meowluncher",
+      "icon": "install/meowluncher.png",
+      "sizeMB": 121.0
+    }
+  ]
+}
