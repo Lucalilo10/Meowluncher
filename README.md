@@ -1,6 +1,6 @@
 # Meowluncher
 
-The home of the Meow apps: open it and it shows MeowCord, MeowTube, MeowLify, MeowNotes and MeowStats — one click (or their number key) opens the app. Its **Install meows** tab downloads the apps from GitHub Releases straight into a folder you pick.
+The home of the Meow apps: open it and it shows MeowCord, MeowTube, MeowLify, MeowNotes, MeowStats and Meowflix — one click (or their number key) opens the app. Its **Install meows** tab downloads the apps from GitHub Releases straight into a folder you pick.
 
 It is made for the Meow apps only: each one ships a `meowluncher.json` manifest in its project root, and Meowluncher refuses any app that does not have one (or whose manifest points at a different `.exe`).
 
@@ -83,7 +83,8 @@ Releases used by the catalog:
 | MeowLify | [Lucalilo10/MeowLify](https://github.com/Lucalilo10/MeowLify/releases) | `MeowLify-win32-x64.zip` (v1.0.0) | `zip` |
 | MeowNotes | [Lucalilo10/MeowNotes](https://github.com/Lucalilo10/MeowNotes/releases) | `MeowNotes-win32-x64.zip` (v1.0.0) | `zip` |
 | MeowStats | [Lucalilo10/MeowStats](https://github.com/Lucalilo10/MeowStats/releases) | `MeowStats-win32-x64.zip` (v1.0.0) | `zip` |
-| Meowluncher | [Lucalilo10/Meowluncher](https://github.com/Lucalilo10/Meowluncher/releases) | `Meowluncher-win32-x64.zip` (v1.1.0) | `zip` |
+| Meowluncher | [Lucalilo10/Meowluncher](https://github.com/Lucalilo10/Meowluncher/releases) | `Meowluncher-win32-x64.zip` (v1.2.0) | `zip` |
+| Meowflix | [Lucalilo10/Meowflix](https://github.com/Lucalilo10/Meowflix/releases) | `Meowflix-win32-x64.zip` (v1.0.0) | `zip` |
 
 `install.json` (next to `apps.json`, in the project root and inside the built app):
 
@@ -142,11 +143,12 @@ Rules the launcher follows when you pick a file:
 - A manifest that is not valid JSON, or lacks `meowluncher`, `name` or `exe`, refuses the app (`its meowluncher.json is invalid or incomplete`).
 - Picking a `meowluncher.json` itself works too — its `exe` is what gets checked.
 - An app whose `exe` path or manifest path is already in the list is refused as a duplicate.
-- Each of the four Meow apps has its own `meowluncher.json` in its project root, and a "Meowluncher" section in its README explaining its fields:
+- Each Meow app has its own `meowluncher.json` in its project root, and a "Meowluncher" section in its README explaining its fields:
   - MeowCord (`D:\Programming\Meowcord`) — `exe: "Meowcord.exe"`, `watch.dirs: []`
   - MeowTube (`I:\Media\Local youtube ai`) — `exe: "Meowtube.exe"`, `watch.names: ["Meowtube.exe", "electron.exe"]`
   - MeowLify (`I:\Media\MeowLify`) — `exe: "dist/MeowLify-win32-x64/MeowLify.exe"`
   - MeowNotes (`D:\Programming\MeowNotes`) — `exe: "dist/MeowNotes-win32-x64/MeowNotes.exe"`, `watch.names: ["MeowNotes.exe"]`
+  - Meowflix (`D:\Programming\Meowflix`) — `exe: "dist/Meowflix-win32-x64/Meowflix.exe"`, `watch.names: ["Meowflix.exe"]`
 
 Example: MeowTube starts through `Meowtube.exe`, which opens `electron.exe` from its own folder, so its `watch` lists both names and leaves `dirs` out (→ the exe's folder). MeowCord unpacks itself and runs from `%LOCALAPPDATA%\Meowcord\app-<version>\`, so its `watch.dirs` is `[]` (any folder).
 

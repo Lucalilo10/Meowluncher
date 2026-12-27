@@ -83,6 +83,18 @@
       "folder": "Meowluncher",
       "icon": "install/meowluncher.png",
       "sizeMB": 121.0
+    },
+    {
+      "id": "meowflix",
+      "name": "Meowflix",
+      "tagline": "Your movies, anime & series in one place",
+      "accent": "#ff2d55",
+      "repo": "Meowflix",
+      "asset": "Meowflix-win32-x64.zip",
+      "kind": "zip",
+      "folder": "Meowflix",
+      "icon": "install/meowflix.png",
+      "sizeMB": 121.1
     }
   ]
 }
