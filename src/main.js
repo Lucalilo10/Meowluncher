@@ -21,6 +21,11 @@ const ASSETS = path.join(__dirname, 'assets');
 // src/main.js -> the project root (apps.json sits next to package.json, both in dev and in the packaged app)
 const CONFIG_DIR = __dirname.includes('app.asar') ? app.getPath('userData') : path.join(__dirname, '..');
 const CONFIG_PATH = path.join(CONFIG_DIR, 'apps.json');
+// quick-apps.tsv sits next to apps.json: a tiny tab-separated copy of the list for the
+// Win+K quick picker (tools\MeowluncherWinK.ahk), so the picker can draw the apps
+// natively without starting Electron. Rewritten on every load/save of apps.json.
+const QUICK_LIST_PATH = path.join(CONFIG_DIR, 'quick-apps.tsv');
+const QUICK_LIST_HEADER = '#meowluncher-quick 1'; // name, path, cwd, icon, accent (tab-separated)
 const ACCENTS = ['#7c8cff', '#ff5d6c', '#3ddc97', '#ffb84d', '#c084fc', '#38bdf8', '#f472b6', '#facc15'];
 const ICON_EXT = /\.(ico|png|jpe?g|webp)$/i;
 
@@ -78,6 +83,31 @@ function loadConfig() {
     const info = readManifest(a.manifest);
     if (info.ok) Object.assign(a, manifestApp(info, i));
   });
+  writeQuickList();
+}
+
+// One value for a quick-apps.tsv column: tabs/newlines would break the row, so flatten them.
+function quickField(v) {
+  return String(v == null ? '' : v).replace(/[\t\r\n]+/g, ' ').trim();
+}
+
+// Write the Win+K quick picker's list (see QUICK_LIST_PATH). Failures are only logged:
+// the picker just falls back to opening the full window when the file is missing.
+function writeQuickList() {
+  const lines = [QUICK_LIST_HEADER];
+  for (const a of apps) {
+    let icon = '';
+    if (a.icon) {
+      const p = path.isAbsolute(a.icon) ? a.icon : path.resolve(a.cwd || (a.path ? path.dirname(a.path) : ''), a.icon);
+      try { if (fs.existsSync(p)) icon = p; } catch { icon = ''; }
+    }
+    lines.push([a.name, a.path, a.cwd, icon, a.accent].map(quickField).join('\t'));
+  }
+  try {
+    fs.writeFileSync(QUICK_LIST_PATH, '\uFEFF' + lines.join('\r\n') + '\r\n', 'utf8');
+  } catch (e) {
+    console.error('Meowluncher: could not write quick-apps.tsv:', e.message);
+  }
 }
 
 function saveConfig() {
@@ -89,6 +119,7 @@ function saveConfig() {
     })),
   };
   fs.writeFileSync(CONFIG_PATH, JSON.stringify(data, null, 2) + '\n', 'utf8');
+  writeQuickList();
 }
 
 function findApp(id) {

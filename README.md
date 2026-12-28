@@ -10,15 +10,17 @@ It is made for the Meow apps only: each one ships a `meowluncher.json` manifest 
 
 - **`Meowluncher.lnk`** in this folder (also on the Desktop and in the Start Menu) — double-click it
 - Or directly: `dist\Meowluncher-win32-x64\Meowluncher.exe`
-- Or with `Win+K` — see [Win+K opens Meowluncher](#wink-opens-meowluncher-optional)
+- Or with `Win+K` — see [Win+K opens the quick picker](#wink-opens-the-quick-picker-optional)
 - From source: `npm install` once, then `npm start`
 
 If the shortcuts go missing (folder moved, new PC), run `RunMeFirst.bat` (or `npm run shortcuts`) to recreate them.
 When `dist\` is missing those shortcuts fall back to `npm start`.
 
-## Win+K opens Meowluncher (optional)
+## Win+K opens the quick picker (optional)
 
-Windows 11 keeps `Win+K` for its Cast flyout. To make `Win+K` open Meowluncher instead — or bring its window back to the front when it is already running — use the small AutoHotkey v2 script in [`tools\MeowluncherWinK.ahk`](tools/MeowluncherWinK.ahk).
+Windows 11 keeps `Win+K` for its Cast flyout. Instead of the whole Meowluncher window, `Win+K` can pop up a small always-on-top picker: choose a Meow app, it opens and the picker closes right away. It is drawn natively by the AutoHotkey v2 script in [`tools\MeowluncherWinK.ahk`](tools/MeowluncherWinK.ahk) — no Electron start-up — so it appears in a fraction of a second.
+
+![Quick picker](artifacts/preview-quick.png)
 
 Requires [AutoHotkey v2](https://www.autohotkey.com/).
 
@@ -26,7 +28,13 @@ Requires [AutoHotkey v2](https://www.autohotkey.com/).
 2. If your build lives somewhere else, edit `LAUNCHER` at the top of the script so it points at your `Meowluncher.exe`.
 3. Run the script once (or sign out and back in). It stays in the tray as an AutoHotkey icon and starts with Windows from now on.
 
-How it works: the script forces AutoHotkey's keyboard hook (`#UseHook True` with `$#k::`), so Windows never receives `Win+K` itself and the Cast flyout does not open. The hotkey just runs `Meowluncher.exe`; Meowluncher is single-instance (`requestSingleInstanceLock`), so launching it again while it is open only restores and focuses the existing window — pressing `Win+K` twice never opens a second copy.
+How to use the picker:
+
+- `Up` / `Down` and `Enter`, a number key `1`–`9` (the number on the right of each row), or the mouse (hover to select, click to open) — the app starts and the picker closes
+- `Esc`, `Win+K` again, or clicking another window closes it without opening anything
+- It is always on top and opens near the top of the screen the mouse is on
+
+How it works: the script forces AutoHotkey's keyboard hook (`#UseHook True` with `$#k::`), so Windows never receives `Win+K` itself and the Cast flyout does not open. The list comes from `quick-apps.tsv` next to `apps.json` — a small tab-separated file (name, exe, folder, icon, accent) that Meowluncher writes every time it loads or saves the app list. When that file is missing or older than `apps.json` (for example right after editing the list by hand), `Win+K` opens the full Meowluncher window instead, which writes it again when it starts.
 
 To turn it off, delete the script from the Startup folder (or exit it from its tray icon).
 
@@ -37,6 +45,7 @@ Meowluncher\
 ├─ Meowluncher.lnk      shortcut to the built exe (made by RunMeFirst.bat / npm run shortcuts)
 ├─ RunMeFirst.bat       (re)creates the shortcuts: this folder + Desktop + Start Menu
 ├─ apps.json            your app list — created and updated by the window (not committed: local paths)
+├─ quick-apps.tsv       copy of the list for the Win+K quick picker — rewritten with apps.json (local)
 ├─ install.json         catalog for the Install meows tab: GitHub repo, release asset, folder, icon, size
 ├─ package.json         npm scripts: start, build, icon, shortcuts
 ├─ src\
@@ -47,7 +56,7 @@ Meowluncher\
 │     └─ install\       card icons for the Install meows tab (one PNG per app)
 ├─ tools\
 │  ├─ make_icon.py      builds icon.png / icon.ico from src\assets\logo.webp
-│  ├─ MeowluncherWinK.ahk  AutoHotkey v2 script: Win+K opens Meowluncher (copy to Startup)
+│  ├─ MeowluncherWinK.ahk  AutoHotkey v2 script: Win+K opens the quick picker (copy to Startup)
 │  ├─ set-icon.js       stamps the icon on the built exe (rcedit)
 │  └─ make-shortcuts.ps1 creates Meowluncher.lnk (folder, Desktop, Start Menu)
 ├─ artifacts\           screenshots used in this README
@@ -61,7 +70,8 @@ Meowluncher\
 - Click a card or its **Open app** button (or press its number key `1` `2` `3` `4`) to launch it
 - The folder button opens the app's folder, the trash button removes it from Meowluncher only (the app's files are never touched)
 - **Add app**: pick an `.exe`, Meowluncher checks that the app ships a `meowluncher.json` manifest (its **pass**) and previews the name, icon and description from it — press **Add to list** to confirm. No manifest, a broken one, or a manifest that points at a different `.exe` → the app is refused and the sheet says why. An app already in the list is refused too. This is what keeps the launcher limited to the Meow apps: apps without a manifest are not accepted.
-- One window only — launching Meowluncher again (shortcut, `Win+K`, a second double-click) brings the existing window back to the front
+- One window only — launching Meowluncher again (shortcut, a second double-click) brings the existing window back to the front
+- With `Win+K` (the optional AutoHotkey script) a small always-on-top quick picker opens instead; see [Win+K opens the quick picker](#wink-opens-the-quick-picker-optional)
 
 ## Install meows (download your apps from GitHub)
 
@@ -83,7 +93,7 @@ Releases used by the catalog:
 | MeowLify | [Lucalilo10/MeowLify](https://github.com/Lucalilo10/MeowLify/releases) | `MeowLify-win32-x64.zip` (v1.0.0) | `zip` |
 | MeowNotes | [Lucalilo10/MeowNotes](https://github.com/Lucalilo10/MeowNotes/releases) | `MeowNotes-win32-x64.zip` (v1.0.0) | `zip` |
 | MeowStats | [Lucalilo10/MeowStats](https://github.com/Lucalilo10/MeowStats/releases) | `MeowStats-win32-x64.zip` (v1.0.0) | `zip` |
-| Meowluncher | [Lucalilo10/Meowluncher](https://github.com/Lucalilo10/Meowluncher/releases) | `Meowluncher-win32-x64.zip` (v1.2.0) | `zip` |
+| Meowluncher | [Lucalilo10/Meowluncher](https://github.com/Lucalilo10/Meowluncher/releases) | `Meowluncher-win32-x64.zip` (v1.3.0) | `zip` |
 | Meowflix | [Lucalilo10/Meowflix](https://github.com/Lucalilo10/Meowflix/releases) | `Meowflix-win32-x64.zip` (v1.0.0) | `zip` |
 
 `install.json` (next to `apps.json`, in the project root and inside the built app):
@@ -174,9 +184,9 @@ The built exe reads its own copy of the list at `dist\Meowluncher-win32-x64\reso
 
 ## Screenshots
 
-| Launcher | Install meows | Adding an app (details read from its `meowluncher.json`) | Refused: no manifest |
-| --- | --- | --- | --- |
-| ![Meowluncher](artifacts/preview.png) | ![Install meows](artifacts/preview-install.png) | ![Add app sheet](artifacts/preview-modal.png) | ![Rejected](artifacts/preview-reject.png) |
+| Launcher | Quick picker (`Win+K`) | Install meows | Adding an app (details read from its `meowluncher.json`) | Refused: no manifest |
+| --- | --- | --- | --- | --- |
+| ![Meowluncher](artifacts/preview.png) | ![Quick picker](artifacts/preview-quick.png) | ![Install meows](artifacts/preview-install.png) | ![Add app sheet](artifacts/preview-modal.png) | ![Rejected](artifacts/preview-reject.png) |
 
 ## The logo
 
